@@ -1,0 +1,387 @@
+<!DOCTYPE html>
+<html dir="rtl" lang="ar">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FFFp شبكة المتكاملة</title>
+    <!-- Firebase SDK -->
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-database-compat.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Cairo', 'Segoe UI', Tahoma, sans-serif;
+        }
+        body {
+            background: linear-gradient(145deg, #0b2b3f, #1b4f6e);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+        .container {
+            max-width: 700px;
+            width: 100%;
+        }
+        .card {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border-radius: 30px;
+            padding: 30px 25px;
+            box-shadow: 0 30px 60px rgba(0,0,0,0.4);
+            margin-bottom: 20px;
+        }
+        h1 {
+            color: #1b4f6e;
+            font-size: 2.2rem;
+            text-align: center;
+            margin-bottom: 5px;
+        }
+        .subtitle {
+            text-align: center;
+            color: #3a6b8c;
+            margin-bottom: 25px;
+            border-bottom: 2px solid #ffb74d;
+            display: inline-block;
+            padding-bottom: 5px;
+        }
+        .badge {
+            background: #ffb74d;
+            color: #0b2b3f;
+            padding: 8px 20px;
+            border-radius: 50px;
+            font-weight: bold;
+            display: inline-block;
+            margin-bottom: 20px;
+        }
+        .section {
+            background: #f0f8ff;
+            border-radius: 25px;
+            padding: 20px;
+            margin-bottom: 25px;
+            border-right: 6px solid #ffb74d;
+        }
+        .section h2 {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            color: #0b2b3f;
+            margin-bottom: 20px;
+            font-size: 1.6rem;
+        }
+        .info-row {
+            background: white;
+            border-radius: 15px;
+            padding: 15px;
+            margin: 15px 0;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+        }
+        .label {
+            color: #555;
+            font-size: 0.9rem;
+            margin-bottom: 5px;
+        }
+        .value {
+            font-size: 1.6rem;
+            font-weight: bold;
+            color: #1b4f6e;
+            direction: ltr;
+            word-break: break-all;
+            background: #e9f0f9;
+            padding: 12px 15px;
+            border-radius: 12px;
+            border: 1px solid #b0d4ef;
+        }
+        .qr-code {
+            text-align: center;
+            margin: 20px 0;
+        }
+        .qr-code img {
+            border-radius: 20px;
+            box-shadow: 0 10px 20px rgba(0,0,0,0.2);
+        }
+        .btn {
+            background: #ffb74d;
+            border: none;
+            color: #0b2b3f;
+            padding: 18px 25px;
+            font-size: 1.3rem;
+            font-weight: bold;
+            border-radius: 60px;
+            width: 100%;
+            cursor: pointer;
+            transition: 0.3s;
+            box-shadow: 0 8px 16px rgba(255,183,77,0.4);
+            margin: 10px 0;
+        }
+        .btn:hover {
+            background: #ffa726;
+            transform: scale(1.02);
+        }
+        .btn-outline {
+            background: white;
+            border: 2px solid #ffb74d;
+            color: #1b4f6e;
+            box-shadow: none;
+        }
+        .request-list {
+            background: #fff9e6;
+            border-radius: 20px;
+            padding: 15px;
+            max-height: 250px;
+            overflow-y: auto;
+        }
+        .request-item {
+            display: flex;
+            justify-content: space-between;
+            padding: 10px;
+            border-bottom: 1px dashed #ffb74d;
+        }
+        .request-name {
+            font-weight: 700;
+            color: #0b2b3f;
+        }
+        .request-time {
+            color: #666;
+            font-size: 0.8rem;
+        }
+        .loading {
+            text-align: center;
+            color: #555;
+            padding: 30px;
+        }
+        .error {
+            background: #ffdddd;
+            color: #d32f2f;
+            padding: 20px;
+            border-radius: 20px;
+            text-align: center;
+        }
+        .footer {
+            text-align: center;
+            color: #bbb;
+            font-size: 0.9rem;
+            margin-top: 20px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="card">
+            <h1>🌐 FFFp شبكة</h1>
+            <div style="text-align: center;"><span class="badge">إنترنت للجميع • قريب وبعيد</span></div>
+
+            <!-- حالة التحميل -->
+            <div id="loading" class="loading">
+                <div>⏳ جاري تحميل بيانات الشبكة...</div>
+                <div style="margin-top: 10px; font-size: 0.9rem;">الرجاء الانتظار</div>
+            </div>
+
+            <!-- رسالة خطأ -->
+            <div id="error" class="error" style="display: none;"></div>
+
+            <!-- المحتوى الرئيسي (يظهر بعد التحميل) -->
+            <div id="content" style="display: none;">
+
+                <!-- قسم القريبين -->
+                <div class="section">
+                    <h2>📡 للقريبين (واي فاي)</h2>
+                    <div class="info-row">
+                        <div class="label">📶 اسم الشبكة (SSID)</div>
+                        <div class="value" id="networkName">---</div>
+                    </div>
+                    <div class="info-row">
+                        <div class="label">🔑 كلمة المرور</div>
+                        <div class="value" id="networkPassword">---</div>
+                    </div>
+                    <div id="qrContainer" class="qr-code"></div>
+                    <button class="btn" onclick="openWifiSettings()">
+                        ⚙️ فتح إعدادات الواي فاي
+                    </button>
+                </div>
+
+                <!-- قسم البعيدين (عبر الإنترنت) -->
+                <div class="section">
+                    <h2>🌍 للبعيدين (VPN - Tailscale)</h2>
+                    <div class="info-row">
+                        <div class="label">🔗 مفتاح الدعوة (اضغط للنسخ)</div>
+                        <div class="value" id="tailscaleKey" onclick="copyKey()" style="cursor: pointer;">---</div>
+                    </div>
+                    <div style="background: #e3f2fd; border-radius: 15px; padding: 15px; margin-top: 15px;">
+                        <p style="font-weight: bold;">📋 خطوات الاتصال للبعيدين:</p>
+                        <ol style="margin-right: 20px; line-height: 1.8;">
+                            <li>حمّل تطبيق Tailscale من متجر جهازك.</li>
+                            <li>افتح التطبيق واختر "Join network with key".</li>
+                            <li>أدخل المفتاح أعلاه (انسخه بالضغط عليه).</li>
+                            <li>بعد الانضمام، اذهب إلى إعدادات التطبيق وفعّل "Use exit node" واختر جهاز "Iraq-Hotspot".</li>
+                            <li>الآن أنت متصل بالإنترنت من خلالي!</li>
+                        </ol>
+                    </div>
+                </div>
+
+                <!-- طلب اتصال جديد -->
+                <div class="section" style="background: #e8f5e9; border-right-color: #4caf50;">
+                    <h2>🟢 طلب اتصال جديد</h2>
+                    <button class="btn" onclick="requestConnection()">🚀 اضغط لتسجيل طلبك</button>
+                    <p style="margin-top: 10px; font-size: 0.9rem;">بعد التسجيل، سيظهر اسمك في القائمة أدناه.</p>
+                </div>
+
+                <!-- قائمة آخر الطلبات -->
+                <div class="section">
+                    <h2>📋 آخر طلبات الاتصال</h2>
+                    <div id="requestsList" class="request-list">
+                        <p class="loading">لا توجد طلبات بعد</p>
+                    </div>
+                </div>
+
+                <!-- آخر تحديث -->
+                <div class="footer">
+                    آخر تحديث للبيانات: <span id="lastUpdated">---</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // إعدادات Firebase - استبدل الرابط أدناه برابط قاعدتك
+        const firebaseConfig = {
+            apiKey: "AIzaSyCYnCu8VkoOAOhnJTZBVmSGcPSeKB4vCAM",
+            authDomain: "tygggfs.firebaseapp.com",
+            databaseURL: "https://tygggfs-default-rtdb.firebaseio.com",  // <-- غير هذا
+            projectId: "tygggfs",
+            storageBucket: "tygggfs.firebasestorage.app",
+            messagingSenderId: "532770652661",
+            appId: "1:532770652661:web:b6a6722f184a3d70cf60bc",
+            measurementId: "G-HC88Y95PHL"
+        };
+
+        // تهيئة Firebase
+        try {
+            firebase.initializeApp(firebaseConfig);
+            console.log("✅ Firebase initialized");
+        } catch (e) {
+            showError("خطأ في تهيئة Firebase: " + e.message);
+        }
+
+        const database = firebase.database();
+        const connectionRef = database.ref('connection');
+        const requestsRef = database.ref('requests');
+
+        // عناصر DOM
+        const loadingEl = document.getElementById('loading');
+        const errorEl = document.getElementById('error');
+        const contentEl = document.getElementById('content');
+        const networkNameEl = document.getElementById('networkName');
+        const networkPasswordEl = document.getElementById('networkPassword');
+        const tailscaleKeyEl = document.getElementById('tailscaleKey');
+        const lastUpdatedEl = document.getElementById('lastUpdated');
+        const requestsListEl = document.getElementById('requestsList');
+        const qrContainer = document.getElementById('qrContainer');
+
+        // دالة عرض الخطأ
+        function showError(msg) {
+            loadingEl.style.display = 'none';
+            errorEl.style.display = 'block';
+            errorEl.innerText = msg;
+        }
+
+        // الاستماع لبيانات الاتصال
+        connectionRef.on('value', (snapshot) => {
+            const data = snapshot.val();
+            if (data) {
+                loadingEl.style.display = 'none';
+                contentEl.style.display = 'block';
+
+                networkNameEl.innerText = data.networkName || 'غير محدد';
+                networkPasswordEl.innerText = data.password || 'غير محدد';
+                tailscaleKeyEl.innerText = data.tailscaleKey || 'غير متوفر';
+                lastUpdatedEl.innerText = data.lastUpdated || 'غير معروف';
+
+                if (data.networkName && data.password) {
+                    generateQR(data.networkName, data.password);
+                }
+            } else {
+                showError('⚠️ لا توجد بيانات اتصال في Firebase. أضف البيانات يدوياً.');
+            }
+        }, (error) => {
+            showError('❌ خطأ في قراءة قاعدة البيانات: ' + error.message);
+        });
+
+        // الاستماع لآخر 10 طلبات
+        requestsRef.orderByChild('timestamp').limitToLast(10).on('value', (snapshot) => {
+            if (snapshot.exists()) {
+                let html = '';
+                const requests = [];
+                snapshot.forEach(child => {
+                    requests.push(child.val());
+                });
+                requests.reverse().forEach(req => {
+                    const date = new Date(req.timestamp);
+                    html += `
+                        <div class="request-item">
+                            <span class="request-name">${req.name}</span>
+                            <span class="request-time">${date.toLocaleString('ar-EG')}</span>
+                        </div>
+                    `;
+                });
+                requestsListEl.innerHTML = html;
+            } else {
+                requestsListEl.innerHTML = '<p style="color: #666; text-align: center;">لا توجد طلبات بعد</p>';
+            }
+        });
+
+        // إنشاء رمز QR
+        function generateQR(ssid, password) {
+            const wifiString = `WIFI:S:${ssid};T:WPA;P:${password};;`;
+            qrContainer.innerHTML = `
+                <img src="https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${encodeURIComponent(wifiString)}" 
+                     alt="QR Code"
+                     style="border-radius: 15px;">
+                <p style="margin-top: 10px;">📷 امسح الرمز للاتصال التلقائي (للقريبين)</p>
+            `;
+        }
+
+        // تسجيل طلب اتصال جديد
+        function requestConnection() {
+            const name = prompt('الرجاء إدخال اسمك (مثال: FFFp-1, FFFp-2):');
+            if (!name) return;
+
+            const newRequestRef = requestsRef.push();
+            newRequestRef.set({
+                name: name,
+                timestamp: Date.now(),
+                userAgent: navigator.userAgent
+            }).then(() => {
+                alert(`✅ تم تسجيل طلبك باسم "${name}".`);
+            }).catch((error) => {
+                alert('❌ فشل التسجيل: ' + error.message);
+            });
+        }
+
+        // فتح إعدادات الواي فاي
+        function openWifiSettings() {
+            window.location.href = "intent://#Intent;action=android.settings.WIFI_SETTINGS;end;";
+            setTimeout(() => {
+                window.location.href = "App-Prefs:root=WIFI";
+            }, 500);
+        }
+
+        // نسخ مفتاح Tailscale
+        function copyKey() {
+            const key = tailscaleKeyEl.innerText;
+            if (key && key !== 'غير متوفر') {
+                navigator.clipboard.writeText(key).then(() => {
+                    alert('✅ تم نسخ المفتاح!');
+                }).catch(() => {
+                    alert('❌ تعذر النسخ، يمكنك تحديده يدوياً.');
+                });
+            } else {
+                alert('❌ المفتاح غير متوفر');
+            }
+        }
+    </script>
+</body>
+</html>
